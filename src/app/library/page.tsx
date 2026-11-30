@@ -1,47 +1,54 @@
+import Link from "next/link";
 import { LibraryBrowser } from "@/components/library-browser";
+import { Page, PageHeader, btn } from "@/components/ui/kit";
+import { CAPABILITY_LABELS, type Capability } from "@/lib/catalog/capability";
 import { loadAppCatalog } from "@/lib/catalog/load";
-import { CategorySchema } from "@/lib/catalog/schema";
+import { CATEGORY_LABELS, CategorySchema } from "@/lib/catalog/schema";
+import { availabilityMap } from "@/lib/server/availability";
 
-export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ category?: string; q?: string }> }) {
+const TYPES = Object.keys(CAPABILITY_LABELS) as Capability[];
+
+/** Matches the sidebar's names for the execution types. */
+const TYPE_TITLE: Record<Capability, string> = { model: "Model only", research: "Research", calculation: "Calculations", integration: "Integrations" };
+
+const TYPE_COPY: Record<Capability, string> = {
+  model: "Workflows that only need the model and built-in checks.",
+  research: "Workflows that gather sources from the web before they write.",
+  calculation: "Workflows whose numbers come from deterministic calculations, not the model.",
+  integration: "Workflows that connect to your apps. Every external change waits for your approval.",
+};
+
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ category?: string; type?: string; q?: string }> }) {
   const params = await searchParams;
   const catalog = await loadAppCatalog();
-  const category = CategorySchema.safeParse(params.category);
+  const parsed = CategorySchema.safeParse(params.category);
+  const category = parsed.success ? parsed.data : null;
+  const type = TYPES.find((t) => t === params.type) ?? null;
+  const availability = availabilityMap(catalog.workflows);
+
+  const title = category ? CATEGORY_LABELS[category] : type ? TYPE_TITLE[type] : "All workflows";
+  const description = category
+    ? `Workflows for ${CATEGORY_LABELS[category].toLowerCase()}. Open one to see what it needs, or run it.`
+    : type
+      ? TYPE_COPY[type]
+      : "Every workflow in the catalog. Each is a versioned definition you can open, configure and run.";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
-      <header className="relative overflow-hidden rounded-[2rem] bg-ink-950 px-6 py-8 text-white sm:px-10 sm:py-10">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-20 -bottom-32 h-80 w-80 rounded-full opacity-60 blur-3xl"
-          style={{ background: "radial-gradient(circle, #ff5c8a 0%, #6d4aff 45%, transparent 70%)" }}
-        />
-        <div className="relative">
-          <div className="text-xs font-semibold tracking-[0.16em] text-lime-glow uppercase">Workflow library</div>
-          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">Every workflow, in the open.</h1>
-          <p className="mt-3 max-w-2xl text-ink-300 sm:text-lg">
-            Each workflow is a versioned JSON definition in <code className="font-mono text-sm text-white">catalog/workflows</code>.
-            The chat assistant can only recommend what is listed here.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-6 font-mono text-sm">
-            <div>
-              <span className="text-2xl font-bold text-white">{catalog.workflows.length}</span>
-              <span className="ml-2 text-ink-300">definitions</span>
-            </div>
-            <div>
-              <span className="text-2xl font-bold text-white">{new Set(catalog.workflows.map((w) => w.category)).size}</span>
-              <span className="ml-2 text-ink-300">categories</span>
-            </div>
-            <div>
-              <span className="text-2xl font-bold text-lime-glow">{catalog.workflows.filter((w) => w.status === "available").length}</span>
-              <span className="ml-2 text-ink-300">executable today</span>
-            </div>
-          </div>
-        </div>
-      </header>
+    <Page>
+      <PageHeader
+        breadcrumb={category || type ? [{ href: "/library", label: "All workflows" }, { label: title }] : undefined}
+        title={title}
+        description={description}
+        actions={
+          <Link href="/builder" className={btn.secondary}>
+            Build a workflow
+          </Link>
+        }
+      />
 
       {catalog.errors.length > 0 && (
-        <details className="mt-6 rounded-2xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-900">
-          <summary className="cursor-pointer font-semibold">
+        <details className="mb-6 rounded-[16px] bg-warn-tint p-4 text-sm text-ink-950">
+          <summary className="cursor-pointer font-medium">
             {catalog.errors.length} catalog problem{catalog.errors.length === 1 ? "" : "s"}. Some definitions were skipped.
           </summary>
           <ul className="mt-2 space-y-1 font-mono text-xs">
@@ -54,7 +61,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         </details>
       )}
 
-      <LibraryBrowser workflows={catalog.workflows} initialCategory={category.success ? category.data : null} initialQuery={params.q ?? ""} />
-    </div>
+      <LibraryBrowser
+        key={`${category ?? ""}|${type ?? ""}`}
+        workflows={catalog.workflows}
+        availability={availability}
+        category={category}
+        type={type}
+        initialQuery={params.q ?? ""}
+      />
+    </Page>
   );
 }

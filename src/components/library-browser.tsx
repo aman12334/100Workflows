@@ -1,193 +1,207 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LayoutGrid, PencilRuler, Search, ShieldCheck, X } from "lucide-react";
+import { Search, X } from "lucide-react";
+import { EmptyState, btn } from "@/components/ui/kit";
 import { WorkflowCard } from "@/components/workflow-bits";
-import { CATEGORY_STYLES } from "@/lib/catalog/category-style";
+import { AVAILABILITY_LABELS, type Availability, type AvailabilityInfo } from "@/lib/catalog/availability";
+import { CAPABILITY_LABELS, capabilityOf, type Capability } from "@/lib/catalog/capability";
 import { CATEGORY_LABELS, type Category, type Workflow } from "@/lib/catalog/schema";
 import { searchCatalog } from "@/lib/catalog/search";
-import { CAPABILITY_LABELS, capabilityOf, type Capability } from "@/lib/catalog/capability";
 
+const select =
+  "min-h-10 rounded-full border-0 bg-surface py-2 pr-9 pl-4 text-sm text-ink-950 shadow-none transition hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt-500";
+
+/**
+ * Search and filters for a library view. The category or execution type comes from the URL
+ * (the sidebar links), so it is fixed here; everything else is local state.
+ */
 export function LibraryBrowser({
   workflows,
-  initialCategory,
+  availability,
+  category,
+  type,
   initialQuery,
 }: {
   workflows: Workflow[];
-  initialCategory: Category | null;
+  availability: Record<string, AvailabilityInfo>;
+  category: Category | null;
+  type: Capability | null;
   initialQuery: string;
 }) {
-  const [category, setCategory] = useState<Category | null>(initialCategory);
   const [query, setQuery] = useState(initialQuery);
-  const [status, setStatus] = useState<"all" | Workflow["status"]>("all");
+  const [avail, setAvail] = useState<Availability | "all">("all");
   const [capability, setCapability] = useState<Capability | "all">("all");
-  const [tag, setTag] = useState<string>("");
+  const [cat, setCat] = useState<Category | "all">("all");
+  const [tag, setTag] = useState("");
 
+  /** The view's own scope: everything the sidebar link selected. */
+  const scope = useMemo(
+    () => workflows.filter((w) => (!category || w.category === category) && (!type || capabilityOf(w) === type)),
+    [workflows, category, type],
+  );
+
+  const count = <K,>(key: (w: Workflow) => K) => {
+    const m = new Map<K, number>();
+    for (const w of scope) m.set(key(w), (m.get(key(w)) ?? 0) + 1);
+    return m;
+  };
+  const availCounts = useMemo(() => count((w) => availability[w.id]?.state ?? "definition"), [scope, availability]);
+  const capCounts = useMemo(() => count(capabilityOf), [scope]);
+  const catCounts = useMemo(() => count((w) => w.category), [scope]);
   const tags = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const w of workflows) for (const t of w.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-    return [...counts.entries()].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  }, [workflows]);
-  const capCounts = useMemo(() => {
-    const c = new Map<Capability, number>();
-    for (const w of workflows) c.set(capabilityOf(w), (c.get(capabilityOf(w)) ?? 0) + 1);
-    return c;
-  }, [workflows]);
-
-  const categories = useMemo(() => {
-    const counts = new Map<Category, number>();
-    for (const w of workflows) counts.set(w.category, (counts.get(w.category) ?? 0) + 1);
-    return [...counts.entries()];
-  }, [workflows]);
+    const m = new Map<string, number>();
+    for (const w of scope) for (const t of w.tags) m.set(t, (m.get(t) ?? 0) + 1);
+    return [...m.entries()].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [scope]);
 
   const results = useMemo(() => {
-    const pool = workflows.filter((w) => (status === "all" || w.status === status) && (capability === "all" || capabilityOf(w) === capability) && (!tag || w.tags.includes(tag)));
-    if (!query.trim()) return category ? pool.filter((w) => w.category === category) : pool;
-    return searchCatalog(pool, query, { category, limit: pool.length }).map((h) => h.workflow);
-  }, [workflows, query, category, status, capability, tag]);
-  const executable = workflows.filter((w) => w.status === "available").length;
+    const pool = scope.filter(
+      (w) =>
+        (avail === "all" || availability[w.id]?.state === avail) &&
+        (capability === "all" || capabilityOf(w) === capability) &&
+        (cat === "all" || w.category === cat) &&
+        (!tag || w.tags.includes(tag)),
+    );
+    if (!query.trim()) return pool;
+    return searchCatalog(pool, query, { category: null, limit: pool.length }).map((h) => h.workflow);
+  }, [scope, query, avail, capability, cat, tag, availability]);
+
+  const filtered = Boolean(query.trim()) || avail !== "all" || capability !== "all" || cat !== "all" || tag !== "";
+  const clear = () => {
+    setQuery("");
+    setAvail("all");
+    setCapability("all");
+    setCat("all");
+    setTag("");
+  };
 
   return (
-    <section className="mt-8">
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-        <label className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-ink-300" />
+    <section aria-label="Workflows">
+      <div className="flex flex-col gap-3">
+        <div role="search" className="relative">
+          <label htmlFor="library-search" className="sr-only">
+            Search workflows
+          </label>
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-ink-500" />
           <input
+            id="library-search"
+            type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by problem or capability: “pricing”, “interviews”, “cold email”…"
-            className="w-full rounded-2xl border border-line bg-surface py-3.5 pr-10 pl-11 text-sm text-ink-950 shadow-sm outline-none transition placeholder:text-ink-300 focus:border-volt-400 focus:shadow-lg focus:shadow-volt-500/10"
+            placeholder="Search by problem or capability, e.g. pricing, interviews, cold email"
+            className="min-h-12 w-full rounded-full border-0 bg-surface py-3 pr-12 pl-11 text-[15px] text-ink-950 transition placeholder:text-ink-500 hover:bg-hover focus:bg-raised focus:shadow-[0_0_0_1px_var(--color-line-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt-500 [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery("")}
               aria-label="Clear search"
-              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-ink-300 hover:bg-canvas hover:text-ink-700"
+              className="absolute top-1/2 right-2.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-ink-500 hover:bg-hover hover:text-ink-950"
             >
-              <X className="size-4" />
+              <X aria-hidden className="size-4" />
             </button>
           )}
-        </label>
-        <div role="radiogroup" aria-label="Filter by status" className="flex flex-wrap self-start rounded-2xl border border-line bg-surface p-1 text-xs font-semibold">
-          {(
-            [
-              ["all", "All", null],
-              ["available", `Executable · ${executable}`, ShieldCheck],
-              ["planned", `Definition only · ${workflows.length - executable}`, PencilRuler],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <button
-              key={value}
-              role="radio"
-              aria-checked={status === value}
-              onClick={() => setStatus(value)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 transition ${status === value ? "bg-ink-950 text-white" : "text-ink-700 hover:text-ink-950"}`}
-            >
-              {Icon && <Icon className="size-3.5" />}
-              {label}
-            </button>
-          ))}
         </div>
-      </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <FilterChip active={category === null} onClick={() => setCategory(null)} accent="#13102e" icon={<LayoutGrid className="size-3.5" />}>
-          All <span className="font-mono opacity-60">{workflows.length}</span>
-        </FilterChip>
-        {categories.map(([c, n]) => {
-          const s = CATEGORY_STYLES[c];
-          const Icon = s.icon;
-          return (
-            <FilterChip key={c} active={category === c} onClick={() => setCategory(category === c ? null : c)} accent={s.accent} icon={<Icon className="size-3.5" />}>
-              {CATEGORY_LABELS[c]} <span className="font-mono opacity-60">{n}</span>
-            </FilterChip>
-          );
-        })}
-      </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="radiogroup" aria-label="Availability" className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface p-1">
+            {(["all", "ready", "setup", "definition"] as const).map((value) => {
+              const n = value === "all" ? scope.length : (availCounts.get(value) ?? 0);
+              const on = avail === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setAvail(value)}
+                  className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] whitespace-nowrap transition ${on ? "bg-raised font-semibold text-ink-950 shadow-[0_0_0_1px_var(--color-line)]" : "text-ink-700 hover:text-ink-950"}`}
+                >
+                  {value === "all" ? "All" : AVAILABILITY_LABELS[value]}
+                  <span className="text-ink-500 tabular-nums">{n}</span>
+                </button>
+              );
+            })}
+          </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-        <label className="inline-flex items-center gap-2 font-semibold text-ink-700">
-          Needs
-          <select value={capability} onChange={(e) => setCapability(e.target.value as Capability | "all")} className="rounded-xl border border-line bg-surface px-2.5 py-1.5 font-normal">
-            <option value="all">anything</option>
-            {(Object.keys(CAPABILITY_LABELS) as Capability[]).map((c) => (
-              <option key={c} value={c}>
-                {CAPABILITY_LABELS[c]} ({capCounts.get(c) ?? 0})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="inline-flex items-center gap-2 font-semibold text-ink-700">
-          Tag
-          <select value={tag} onChange={(e) => setTag(e.target.value)} className="max-w-56 rounded-xl border border-line bg-surface px-2.5 py-1.5 font-normal">
-            <option value="">any</option>
-            {tags.map(([t, n]) => (
-              <option key={t} value={t}>
-                {t} ({n})
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="text-ink-500">
-          {results.length} of {workflows.length}
-        </span>
+          {!type && (
+            <label className="relative">
+              <span className="sr-only">Execution type</span>
+              <select value={capability} onChange={(e) => setCapability(e.target.value as Capability | "all")} className={select}>
+                <option value="all">Any execution type</option>
+                {(Object.keys(CAPABILITY_LABELS) as Capability[]).map((c) => (
+                  <option key={c} value={c} disabled={!capCounts.get(c)}>
+                    {CAPABILITY_LABELS[c]} ({capCounts.get(c) ?? 0})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!category && (
+            <label>
+              <span className="sr-only">Category</span>
+              <select value={cat} onChange={(e) => setCat(e.target.value as Category | "all")} className={select}>
+                <option value="all">Any category</option>
+                {(Object.keys(CATEGORY_LABELS) as Category[])
+                  .filter((c) => catCounts.get(c))
+                  .map((c) => (
+                    <option key={c} value={c}>
+                      {CATEGORY_LABELS[c]} ({catCounts.get(c)})
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          {tags.length > 0 && (
+            <label>
+              <span className="sr-only">Tag</span>
+              <select value={tag} onChange={(e) => setTag(e.target.value)} className={`${select} max-w-56`}>
+                <option value="">Any tag</option>
+                {tags.map(([t, n]) => (
+                  <option key={t} value={t}>
+                    {t} ({n})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className="flex-1" />
+          <p aria-live="polite" className="text-[13px] text-ink-700 tabular-nums">
+            {results.length === scope.length ? `${scope.length} workflows` : `${results.length} of ${scope.length} workflows`}
+          </p>
+          {filtered && (
+            <button type="button" onClick={clear} className={btn.ghost}>
+              Clear filters
+            </button>
+          )}
+        </div>
       </div>
 
       {results.length === 0 ? (
-        <div className="mt-10 rounded-3xl border border-dashed border-line bg-surface/70 p-10 text-center">
-          <div className="font-display text-lg font-bold text-ink-950">No workflows match</div>
-          <p className="mt-1 text-sm text-ink-500">
-            Try another keyword, or{" "}
-            <button
-              className="font-semibold text-volt-600 underline"
-              onClick={() => {
-                setQuery("");
-                setCategory(null);
-                setStatus("all");
-                setCapability("all");
-                setTag("");
-              }}
-            >
-              clear filters
-            </button>
-            . Missing something? Add a definition. See <code className="font-mono">docs/adding-workflows.md</code>.
-          </p>
+        <div className="mt-6">
+          <EmptyState
+            title="No workflows match"
+            action={
+              <button type="button" onClick={clear} className={btn.primary}>
+                Clear filters
+              </button>
+            }
+          >
+            Try another keyword or fewer filters. Missing something? Build your own workflow, or add a definition as described in docs/adding-workflows.md.
+          </EmptyState>
         </div>
       ) : (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {results.map((w) => (
-            <WorkflowCard key={w.id} workflow={w} />
+            <li key={w.id} className="flex">
+              <div className="flex w-full flex-col [&>article]:flex-1">
+                <WorkflowCard workflow={w} availability={availability[w.id]?.state ?? "definition"} reason={availability[w.id]?.reason} />
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
-  );
-}
-
-function FilterChip({
-  active,
-  onClick,
-  accent,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  accent: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-        active ? "border-transparent text-white shadow-md" : "border-line bg-surface text-ink-700 hover:border-ink-300"
-      }`}
-      style={active ? { background: accent } : undefined}
-    >
-      {icon}
-      {children}
-    </button>
   );
 }
