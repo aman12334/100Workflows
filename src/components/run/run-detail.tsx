@@ -10,6 +10,7 @@ import { CATEGORY_STYLES } from "@/lib/catalog/category-style";
 import type { Category } from "@/lib/catalog/schema";
 import { formatUsd } from "@/lib/runtime/pricing";
 import type { EvaluationRecord, RunRecord, StepRecord, WorkflowRunRecord } from "@/lib/server/db/runs";
+import { Page, PageHeader, btn } from "@/components/ui/kit";
 import { ActionsPanel } from "./actions-panel";
 import { RunStatusPill } from "./status";
 
@@ -69,51 +70,47 @@ export function RunDetail({ initial, packageName, meta }: { initial: RunRecord; 
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
-      <Link href={`/packages/${run.packageId}`} className="text-sm font-semibold text-ink-500 hover:text-volt-600">
-        ← {packageName}
-      </Link>
-
-      <header className="relative mt-4 overflow-hidden rounded-[2rem] bg-ink-950 p-6 text-white sm:p-10">
-        <div aria-hidden className="pointer-events-none absolute -right-20 -bottom-28 h-80 w-80 rounded-full opacity-50 blur-3xl" style={{ background: "radial-gradient(circle, #c6f432 0%, #6d4aff 45%, transparent 72%)" }} />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <div className="text-xs font-semibold tracking-[0.16em] text-lime-glow uppercase">Run details</div>
-            <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{packageName}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-ink-300">
-              {/* The pill's tints are designed for light backgrounds. */}
-              <span className="rounded-full bg-white">
-                <RunStatusPill status={run.status} size="md" />
-              </span>
-              <span>started {run.startedAt ? time.format(new Date(run.startedAt)) : "not yet"}</span>
-              <span className="font-mono">{duration(run.startedAt, run.finishedAt, now)}</span>
-              {live && <span className="text-xs">refreshing every {POLL_MS / 1000}s</span>}
-            </div>
-            {run.error && <p className="mt-2 text-sm text-[#ffb4b4]">{run.error}</p>}
-            {pollError && <p className="mt-2 text-sm text-amber-300">{pollError}</p>}
-            {run.retryOf && (
-              <p className="mt-2 text-sm text-ink-300">
-                Retry of{" "}
-                <Link href={`/runs/${run.retryOf}`} className="underline">
-                  an earlier run
-                </Link>
-                : identical accepted results were reused, the rest ran again.
-              </p>
+    <Page>
+      <PageHeader
+        breadcrumb={[{ href: "/runs", label: "Recent runs" }, { href: `/packages/${run.packageId}`, label: packageName }, { label: "Run" }]}
+        eyebrow={
+          <>
+            <RunStatusPill status={run.status} />
+            <span className="tabular-nums">Started {run.startedAt ? time.format(new Date(run.startedAt)) : "not yet"}</span>
+            <span className="font-mono text-xs tabular-nums">{duration(run.startedAt, run.finishedAt, now)}</span>
+            {live && <span className="text-xs text-ink-500">Refreshing every {POLL_MS / 1000}s</span>}
+          </>
+        }
+        title={packageName}
+        actions={
+          <>
+            {retryable && (
+              <button onClick={retryFailed} disabled={retry.busy} title="Re-runs what didn't succeed; reuses accepted results whose inputs haven't changed." className={btn.secondary}>
+                {retry.busy ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Repeat aria-hidden className="size-4" />} Retry failed
+              </button>
             )}
-            {retry.error && <p className="mt-2 text-sm text-[#ffb4b4]">{retry.error}</p>}
-          </div>
-          {retryable && (
-            <button onClick={retryFailed} disabled={retry.busy} title="Re-runs what didn't succeed; reuses accepted results whose inputs haven't changed." className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-4 py-2 text-sm font-semibold ring-1 ring-white/20 hover:bg-white/15 disabled:opacity-60">
-              {retry.busy ? <Loader2 className="size-4 animate-spin" /> : <Repeat className="size-4" />} Retry failed
-            </button>
-          )}
-          {live && (
-            <button onClick={cancel} disabled={cancelling} className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-4 py-2 text-sm font-semibold ring-1 ring-white/20 hover:bg-white/15 disabled:opacity-60">
-              {cancelling ? <Loader2 className="size-4 animate-spin" /> : <Ban className="size-4" />} {cancelling ? "Cancelling…" : "Cancel run"}
-            </button>
-          )}
-        </div>
-      </header>
+            {live && (
+              <button onClick={cancel} disabled={cancelling} className={btn.secondary}>
+                {cancelling ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Ban aria-hidden className="size-4" />} {cancelling ? "Cancelling…" : "Cancel run"}
+              </button>
+            )}
+          </>
+        }
+      />
+      <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
+        {run.error && <p className="rounded-[12px] bg-danger-tint p-3 text-sm text-coral">{run.error}</p>}
+        {pollError && <p className="rounded-[12px] bg-warn-tint p-3 text-sm text-ink-950">{pollError}</p>}
+        {retry.error && <p className="rounded-[12px] bg-danger-tint p-3 text-sm text-coral">{retry.error}</p>}
+        {run.retryOf && (
+          <p className="text-sm text-ink-700">
+            Retry of{" "}
+            <Link href={`/runs/${run.retryOf}`} className="font-medium text-ink-950 underline underline-offset-2">
+              an earlier run
+            </Link>
+            : identical accepted results were reused, the rest ran again.
+          </p>
+        )}
+      </div>
 
       <div className="mt-6 grid gap-3 text-xs text-ink-700 sm:grid-cols-3">
         <Legend icon={ShieldCheck} title="Status">Whether the workflow executed and whether its output was accepted.</Legend>
@@ -130,7 +127,7 @@ export function RunDetail({ initial, packageName, meta }: { initial: RunRecord; 
           <WorkflowRunCard key={wr.id} wr={wr} meta={meta[wr.workflowId]} now={now} />
         ))}
       </div>
-    </div>
+    </Page>
   );
 }
 
@@ -138,7 +135,7 @@ export function RunDetail({ initial, packageName, meta }: { initial: RunRecord; 
 function UsageSummary({ run }: { run: RunRecord }) {
   const { usage, costUsd, costNote, tools, toolCostNote } = run.summary;
   return (
-    <section aria-label="Run usage" className="mt-4 rounded-2xl border border-line bg-surface p-4 text-xs text-ink-700">
+    <section aria-label="Run usage" className="mt-4 rounded-[16px] bg-surface p-4 text-xs text-ink-700">
       <div className="flex flex-wrap gap-x-6 gap-y-2 font-mono">
         {run.model && (
           <span>
@@ -158,16 +155,16 @@ function UsageSummary({ run }: { run: RunRecord }) {
         ))}
         <span className="font-semibold text-ink-950">{costUsd === null ? "model cost not estimated" : `≈ ${formatUsd(costUsd)} estimated model cost`}</span>
       </div>
-      <p className="mt-2 text-[11px] text-ink-500">{costNote}</p>
-      {toolCostNote && <p className="mt-1 text-[11px] text-ink-500">{toolCostNote}</p>}
+      <p className="mt-2 text-xs text-ink-700">{costNote}</p>
+      {toolCostNote && <p className="mt-1 text-xs text-ink-700">{toolCostNote}</p>}
     </section>
   );
 }
 
 function Legend({ icon: Icon, title, children }: { icon: typeof Info; title: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-2.5 rounded-2xl border border-line bg-surface p-3.5">
-      <Icon className="mt-0.5 size-4 shrink-0 text-volt-500" />
+    <div className="flex gap-2.5 rounded-[16px] bg-surface p-3.5">
+      <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-700" />
       <div>
         <div className="font-semibold text-ink-950">{title}</div>
         {children}
@@ -189,23 +186,22 @@ function WorkflowRunCard({ wr, meta, now }: { wr: WorkflowRunRecord; meta?: Meta
   }, [hasOutput]);
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-line bg-surface">
-      <div className="h-1.5" style={{ background: s?.gradient ?? "#e3e2f0" }} />
+    <section className="overflow-hidden rounded-[16px] bg-surface">
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:p-6">
         <div className="flex flex-1 gap-3.5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl" style={{ background: s?.tint, color: s?.accent }}>
-            <Icon className="size-5.5" />
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-raised text-ink-700">
+            <Icon className="size-5" />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-ink-500">#{wr.position}</span>
-              <h2 className="font-display text-lg font-bold text-ink-950">{meta?.name ?? wr.workflowId}</h2>
+              <h2 className="font-display text-lg font-semibold text-ink-950">{meta?.name ?? wr.workflowId}</h2>
               <span className="font-mono text-[11px] text-ink-500">v{wr.version}</span>
               <RunStatusPill status={wr.status} />
             </div>
             {wr.statusReason && <p className="mt-1.5 text-sm text-ink-700">{wr.statusReason}</p>}
             {wr.reusedFrom?.runId && (
-              <Link href={`/runs/${wr.reusedFrom.runId}`} className="mt-1 inline-block text-xs font-semibold text-volt-600 hover:underline">
+              <Link href={`/runs/${wr.reusedFrom.runId}`} className="mt-1 inline-block text-xs font-semibold text-ink-950 underline underline-offset-2">
                 View the original run (its proposed actions are approved there)
               </Link>
             )}
@@ -223,7 +219,7 @@ function WorkflowRunCard({ wr, meta, now }: { wr: WorkflowRunRecord; meta?: Meta
 
       {!idle && (
         <>
-          <div className="flex gap-1 border-t border-line px-4 pt-3 sm:px-6">
+          <div role="tablist" aria-label="Result views" className="flex flex-wrap gap-1 border-t border-line px-4 pt-3 sm:px-6">
             {hasOutput && <TabButton on={active === "output"} onClick={() => setTab("output")} icon={FileText} label="Output" />}
             <TabButton on={active === "checks"} onClick={() => setTab("checks")} icon={ScanSearch} label={`Quality checks (${wr.evaluations.length})`} />
             <TabButton on={active === "trace"} onClick={() => setTab("trace")} icon={ListTree} label={`Trace (${wr.steps.length})`} />
@@ -253,9 +249,9 @@ function WorkflowRunCard({ wr, meta, now }: { wr: WorkflowRunRecord; meta?: Meta
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-canvas px-2 py-2.5">
-      <dd className="font-display text-xl font-bold text-ink-950 capitalize">{value}</dd>
-      <dt className="text-[11px] text-ink-500">{label}</dt>
+    <div className="flex flex-col-reverse rounded-[12px] bg-raised px-2 py-2.5">
+      <dd className="font-display text-xl font-semibold text-ink-950 capitalize">{value}</dd>
+      <dt className="text-xs text-ink-700">{label}</dt>
     </div>
   );
 }
@@ -263,10 +259,12 @@ function Metric({ label, value }: { label: string; value: string }) {
 function TabButton({ on, onClick, icon: Icon, label }: { on: boolean; onClick: () => void; icon: typeof Info; label: string }) {
   return (
     <button
+      role="tab"
+      aria-selected={on}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-t-xl px-3 py-2 text-xs font-semibold transition ${on ? "bg-ink-950 text-white" : "text-ink-500 hover:text-ink-950"}`}
+      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] transition ${on ? "bg-raised font-semibold text-ink-950 shadow-[0_0_0_1px_var(--color-line)]" : "text-ink-700 hover:bg-hover hover:text-ink-950"}`}
     >
-      <Icon className="size-3.5" /> {label}
+      <Icon aria-hidden className="size-3.5" /> {label}
     </button>
   );
 }
@@ -275,8 +273,8 @@ function RunningStep({ steps, meta, now }: { steps: StepRecord[]; meta?: Meta; n
   const current = [...steps].reverse().find((s) => s.status === "running");
   if (!current) return <p className="mt-2 text-sm text-ink-500">Starting…</p>;
   return (
-    <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-volt-50 px-3 py-1 text-xs font-semibold text-volt-700">
-      <Loader2 className="size-3.5 animate-spin" />
+    <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-volt-50 px-3 py-1 text-xs font-semibold text-volt-600">
+      <Loader2 aria-hidden className="size-3.5 animate-spin" />
       {meta?.steps[current.stepId] ?? current.stepId}
       {current.attempt > 0 && ` · retry ${current.attempt}`} · {duration(current.startedAt, null, now)}
     </p>
@@ -287,18 +285,18 @@ function Output({ wr }: { wr: WorkflowRunRecord }) {
   return (
     <div>
       {wr.status === "needs_review" && (
-        <div className="mb-4 flex items-start gap-2 rounded-2xl bg-amber-50 p-3.5 text-sm text-amber-900">
+        <div className="mb-4 flex items-start gap-2 rounded-[12px] bg-warn-tint p-3.5 text-sm text-ink-950">
           <ShieldAlert className="mt-0.5 size-4 shrink-0" />
           This is the best attempt, but it did not pass every quality check. Review the checks before relying on it.
         </div>
       )}
       {wr.confidence && (
-        <div className="mb-4 rounded-2xl bg-canvas p-3.5 text-xs text-ink-700">
+        <div className="mb-4 rounded-[12px] bg-raised p-3.5 text-xs text-ink-700">
           <span className="font-semibold text-ink-950">Confidence: {wr.confidence.level}</span> (heuristic, not a probability) ·{" "}
           {wr.confidence.basis.join(" · ")}
         </div>
       )}
-      <div className="prose-flow max-w-3xl text-ink-800">
+      <div className="prose-flow max-w-3xl rounded-[12px] bg-raised p-5 text-ink-950 sm:p-6">
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
@@ -322,7 +320,7 @@ function Checks({ evaluations }: { evaluations: EvaluationRecord[] }) {
   return (
     <div className="space-y-4">
       {evaluations.map((e) => (
-        <div key={e.attempt} className="rounded-2xl border border-line">
+        <div key={e.attempt} className="rounded-[12px] bg-raised">
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
             <span className="text-sm font-semibold text-ink-950">Attempt {e.attempt + 1}</span>
             <span className="font-mono text-xs text-ink-700">
@@ -330,7 +328,7 @@ function Checks({ evaluations }: { evaluations: EvaluationRecord[] }) {
             </span>
             <span
               className={`ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                e.decision === "accept" ? "bg-lime-glow/30 text-[#3b5200]" : e.decision === "retry" ? "bg-volt-50 text-volt-700" : "bg-amber-100 text-amber-900"
+                e.decision === "accept" ? "bg-ok-tint text-ok" : e.decision === "retry" ? "bg-volt-50 text-volt-600" : "bg-warn-tint text-warn"
               }`}
             >
               {e.decision === "retry" && <Repeat className="size-3" />}
@@ -342,7 +340,7 @@ function Checks({ evaluations }: { evaluations: EvaluationRecord[] }) {
               <li key={c.id} className="flex gap-3 px-4 py-3 text-sm">
                 <span
                   className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full ${
-                    c.skipped ? "bg-canvas text-ink-300" : c.passed ? "bg-lime-glow/40 text-[#3b5200]" : "bg-[#ffe9e9] text-[#a11]"
+                    c.skipped ? "bg-surface text-ink-500" : c.passed ? "bg-ok-tint text-ok" : "bg-danger-tint text-coral"
                   }`}
                 >
                   {c.skipped ? "–" : c.passed ? <Check className="size-3.5" /> : <X className="size-3.5" />}
@@ -350,8 +348,8 @@ function Checks({ evaluations }: { evaluations: EvaluationRecord[] }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-semibold text-ink-950">{c.description}</span>
-                    <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-ink-700 uppercase">{c.method}</span>
-                    {c.critical && <span className="rounded bg-[#ffe9e9] px-1.5 py-0.5 text-[10px] font-semibold text-[#a11]">critical</span>}
+                    <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-700 uppercase">{c.method}</span>
+                    {c.critical && <span className="rounded bg-danger-tint px-1.5 py-0.5 text-[10px] font-semibold text-coral">critical</span>}
                     {!c.skipped && <span className="font-mono text-[11px] text-ink-500">{Math.round(c.score * 100)}%</span>}
                   </div>
                   <p className="mt-0.5 text-xs text-ink-700">{c.detail}</p>
@@ -372,12 +370,12 @@ function ToolCalls({ calls }: { calls: WorkflowRunRecord["toolCalls"] }) {
       <h3 className="text-xs font-semibold tracking-wide text-ink-500 uppercase">Tool calls ({calls.length})</h3>
       <ol className="mt-2 space-y-1.5">
         {calls.map((c) => (
-          <li key={c.seq} className="rounded-xl bg-canvas px-3 py-2 font-mono text-[11px] text-ink-700">
-            <span className={c.status === "ok" ? "text-ink-950" : "font-semibold text-[#a11]"}>{c.status === "ok" ? "ok" : c.errorKind ?? "error"}</span>
+          <li key={c.seq} className="rounded-xl bg-raised px-3 py-2 font-mono text-[11px] text-ink-700">
+            <span className={c.status === "ok" ? "text-ink-950" : "font-semibold text-coral"}>{c.status === "ok" ? "ok" : c.errorKind ?? "error"}</span>
             {" · "}
             {c.toolId}@{c.toolVersion} · {c.durationMs} ms{c.attempts > 1 ? ` · ${c.attempts} attempts` : ""} · {(c.outputBytes / 1024).toFixed(1)} KB
             <div className="mt-0.5 break-all text-ink-500">{c.target}</div>
-            {c.error && <div className="mt-0.5 text-[#a11]">{c.error}</div>}
+            {c.error && <div className="mt-0.5 text-coral">{c.error}</div>}
           </li>
         ))}
       </ol>
@@ -390,10 +388,10 @@ function Trace({ steps, meta, now }: { steps: StepRecord[]; meta?: Meta; now: nu
   return (
     <ol className="space-y-2">
       {steps.map((s) => (
-        <li key={s.id} className="flex gap-3 rounded-2xl bg-canvas px-4 py-3 text-sm">
+        <li key={s.id} className="flex gap-3 rounded-[12px] bg-raised px-4 py-3 text-sm">
           <span
             className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg ${
-              s.status === "running" ? "bg-volt-500 text-white" : s.status === "failed" ? "bg-[#ffe9e9] text-[#a11]" : s.kind === "agent" ? "bg-ink-950 text-white" : "bg-surface text-ink-700 ring-1 ring-line"
+              s.status === "running" ? "bg-volt-500 text-white" : s.status === "failed" ? "bg-danger-tint text-coral" : s.kind === "agent" ? "bg-action text-white" : "bg-surface text-ink-700"
             }`}
           >
             {s.status === "running" ? <Loader2 className="size-3.5 animate-spin" /> : s.kind === "agent" ? <Bot className="size-3.5" /> : <Wrench className="size-3.5" />}
@@ -406,7 +404,7 @@ function Trace({ steps, meta, now }: { steps: StepRecord[]; meta?: Meta; now: nu
               <span className="ml-auto font-mono text-[11px] text-ink-500">{duration(s.startedAt, s.finishedAt, now)}</span>
             </div>
             {s.detail && <p className="mt-0.5 text-xs text-ink-700">{s.detail}</p>}
-            {s.error && <p className="mt-0.5 text-xs font-semibold text-[#a11]">{s.error}</p>}
+            {s.error && <p className="mt-0.5 text-xs font-semibold text-coral">{s.error}</p>}
             {s.usage && s.usage.modelCalls > 0 && (
               <p className="mt-0.5 font-mono text-[11px] text-ink-500">
                 {s.usage.modelCalls} call{s.usage.modelCalls === 1 ? "" : "s"} · {s.usage.inputTokens.toLocaleString()} in · {s.usage.outputTokens.toLocaleString()} out

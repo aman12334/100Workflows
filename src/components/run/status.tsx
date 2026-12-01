@@ -1,26 +1,29 @@
-import { Ban, CheckCircle2, CircleDashed, CircleSlash, Clock, Eye, Loader2, OctagonX, PauseCircle, type LucideIcon } from "lucide-react";
+import { Status, type Tone } from "@/components/ui/kit";
 import type { RunStatus, WorkflowRunStatus } from "@/lib/server/db/runs";
 
-const STYLE: Record<RunStatus | WorkflowRunStatus, { label: string; icon: LucideIcon; tone: string; spin?: boolean }> = {
-  running: { label: "Running", icon: Loader2, tone: "bg-volt-50 text-volt-700 ring-volt-100", spin: true },
-  pending: { label: "Waiting", icon: Clock, tone: "bg-canvas text-ink-700 ring-line" },
-  completed: { label: "Finished", icon: CheckCircle2, tone: "bg-lime-glow/30 text-[#3b5200] ring-[#9bc61c]/40" },
-  succeeded: { label: "Accepted", icon: CheckCircle2, tone: "bg-lime-glow/30 text-[#3b5200] ring-[#9bc61c]/40" },
-  needs_review: { label: "Needs review", icon: Eye, tone: "bg-amber-100 text-amber-900 ring-amber-300/60" },
-  failed: { label: "Failed", icon: OctagonX, tone: "bg-[#ffe9e9] text-[#a11] ring-[#f5b5b5]" },
-  blocked: { label: "Blocked", icon: CircleSlash, tone: "bg-[#ffe9e9] text-[#a11] ring-[#f5b5b5]" },
-  skipped: { label: "Skipped", icon: CircleDashed, tone: "bg-canvas text-ink-500 ring-line" },
-  cancelled: { label: "Cancelled", icon: Ban, tone: "bg-canvas text-ink-700 ring-line" },
-  interrupted: { label: "Interrupted", icon: PauseCircle, tone: "bg-amber-100 text-amber-900 ring-amber-300/60" },
+/** Every status is a dot plus a word, so colour is never the only signal. Blue is reserved for "in progress". */
+const STYLE: Record<RunStatus | WorkflowRunStatus, { label: string; tone: Tone; pulse?: boolean }> = {
+  running: { label: "Running", tone: "accent", pulse: true },
+  pending: { label: "Waiting", tone: "neutral" },
+  completed: { label: "Finished", tone: "ok" },
+  succeeded: { label: "Accepted", tone: "ok" },
+  needs_review: { label: "Needs review", tone: "warn" },
+  failed: { label: "Failed", tone: "danger" },
+  blocked: { label: "Blocked", tone: "danger" },
+  skipped: { label: "Skipped", tone: "neutral" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+  interrupted: { label: "Interrupted", tone: "warn" },
 };
 
-export function RunStatusPill({ status, size = "sm" }: { status: RunStatus | WorkflowRunStatus; size?: "sm" | "md" }) {
+export const RUN_STATUS_LABEL = Object.fromEntries(Object.entries(STYLE).map(([k, v]) => [k, v.label])) as Record<RunStatus | WorkflowRunStatus, string>;
+
+export function RunStatusPill({ status }: { status: RunStatus | WorkflowRunStatus; size?: "sm" | "md" }) {
   const s = STYLE[status];
-  const Icon = s.icon;
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full font-semibold ring-1 ${s.tone} ${size === "md" ? "px-3 py-1 text-xs" : "px-2 py-0.5 text-[11px]"}`}>
-      <Icon className={`${size === "md" ? "size-3.5" : "size-3"} ${s.spin ? "animate-spin" : ""}`} strokeWidth={2.4} />
-      {s.label}
+    <span className="shrink-0">
+      <Status tone={s.tone} pill pulse={s.pulse}>
+        {s.label}
+      </Status>
     </span>
   );
 }
