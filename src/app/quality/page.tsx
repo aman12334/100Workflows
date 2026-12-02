@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 const TYPES: Record<ExecutionType, string> = { model: "Model only", multi_agent: "Multi-agent", research: "Research", calculation: "Calculation", integration: "Integration" };
 const TESTS = { failing: "Has a failing check", stale: "Has stale evidence", untested: "Has untested criteria", awaiting_live: "Awaiting live verification", awaiting_review: "Awaiting human review" } as const;
-const RELEASE_STYLE: Record<string, string> = { certified: "bg-emerald-100 text-emerald-900", blocked: "bg-rose-100 text-rose-900", not_certified: "bg-[#e8e7f3] text-ink-800" };
+const RELEASE_STYLE: Record<string, string> = { certified: "bg-ok-tint text-ok", blocked: "bg-danger-tint text-coral", not_certified: "bg-surface text-ink-950" };
 
 type SP = { category?: string; type?: string; level?: string; test?: string; provider?: string; integration?: string; critical?: string };
 
@@ -89,22 +89,22 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
       <div className="text-xs font-semibold tracking-[0.16em] text-volt-600 uppercase">Admin</div>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink-950 sm:text-4xl">Workflow quality</h1>
+      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink-950 sm:text-4xl">Workflow quality</h1>
       <p className="mt-2 max-w-3xl text-ink-700">
         Every status here is derived from recorded evidence: static checks of the definition, mocked tests (scripted model, canned providers), live executions and human reviews. Mocked evidence never counts as live. Evidence goes stale when the definition, relevant code or component versions change. A score never overrides a critical failure.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
         {tiles.map(([label, value, note]) => (
-          <div key={label} className="rounded-2xl border border-line bg-surface p-3">
+          <div key={label} className="rounded-[16px] bg-surface p-3">
             <div className="text-[11px] font-semibold text-ink-500">{label}</div>
-            <div className="mt-1 font-display text-xl font-bold text-ink-950">{value}</div>
+            <div className="mt-1 font-display text-xl font-semibold text-ink-950">{value}</div>
             {note && <div className="text-[10px] text-ink-500">{note}</div>}
           </div>
         ))}
       </div>
 
-      <div className="mt-4 rounded-2xl border border-line bg-surface p-4 text-sm">
+      <div className="mt-4 rounded-[16px] bg-surface p-4 text-sm">
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${report.ok ? RELEASE_STYLE.certified : RELEASE_STYLE.blocked}`}>{report.ok ? "Release gate passes" : "Release gate fails"}</span>{" "}
         <span className="text-ink-700">
           {report.passing.length} of {report.checked} executable workflows are production-ready (level 3). {report.regressions.length ? `${report.regressions.length} stale record(s) need re-verification.` : ""} Run <code className="font-mono">npm run quality:release</code> for the full blocker report.
@@ -115,7 +115,7 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
             {runs[0].gitCommit ? ` on ${runs[0].gitCommit.slice(0, 7)}${runs[0].gitDirty ? " (with uncommitted changes)" : ""}` : ""}.
           </p>
         )}
-        {readiness.goldenErrors.length > 0 && <p className="mt-1 text-xs text-rose-700">Golden dataset problems: {readiness.goldenErrors.join("; ")}</p>}
+        {readiness.goldenErrors.length > 0 && <p className="mt-1 text-xs text-coral">Golden dataset problems: {readiness.goldenErrors.join("; ")}</p>}
       </div>
 
       <form method="get" className="mt-6 flex flex-wrap items-end gap-2">
@@ -126,13 +126,13 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
         {select("provider", "Provider", providers.map((p) => [p, p]))}
         {select("integration", "Integration", [["yes", "Requires one"], ["no", "None"]])}
         {select("critical", "Critical issues", [["yes", "Has critical issues"]])}
-        <button className="rounded-full bg-ink-950 px-4 py-2 text-sm font-semibold text-white">Filter</button>
+        <button className="rounded-full bg-action px-4 py-2 text-sm font-semibold text-white">Filter</button>
         <Link href="/quality" className="px-2 py-2 text-sm font-semibold text-volt-600">
           Clear
         </Link>
       </form>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-surface">
+      <div className="mt-4 overflow-x-auto rounded-[16px] bg-surface">
         <table className="w-full text-left text-xs">
           <thead className="text-ink-500">
             <tr>
@@ -150,7 +150,7 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
               return (
                 <tr key={w.workflow.id} className="border-t border-line">
                   <td className="px-3 py-2">
-                    <Link href={`/quality/${w.workflow.id}`} className="font-semibold text-ink-950 hover:text-volt-600">
+                    <Link href={`/quality/${w.workflow.id}`} className="font-semibold text-ink-950 hover:text-ink-950">
                       {w.workflow.name}
                     </Link>
                     <div className="font-mono text-[10px] text-ink-500">
@@ -169,7 +169,7 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
                   <td className="px-3 py-2">{count("passed")}</td>
                   <td className="px-3 py-2">{count("missing")}</td>
                   <td className="px-3 py-2">{count("stale")}</td>
-                  <td className={`px-3 py-2 ${count("failed") ? "font-semibold text-rose-700" : ""}`}>{count("failed")}</td>
+                  <td className={`px-3 py-2 ${count("failed") ? "font-semibold text-coral" : ""}`}>{count("failed")}</td>
                   <td className="px-3 py-2">{s.awaitingLive ? "awaiting" : w.profile.executable ? "verified" : "—"}</td>
                   <td className="px-3 py-2">{s.awaitingHumanReview ? "awaiting" : w.profile.executable ? "accepted" : "—"}</td>
                   <td className="px-3 py-2 font-mono text-[10px]">{s.lastEvidenceAt?.replace("T", " ").slice(0, 16) ?? "—"}</td>

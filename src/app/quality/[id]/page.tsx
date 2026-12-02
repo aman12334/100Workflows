@@ -10,10 +10,10 @@ import { listEvidence, listOutputs } from "@/lib/server/quality/store";
 export const dynamic = "force-dynamic";
 
 const STATUS_STYLE: Record<string, string> = {
-  passed: "bg-emerald-100 text-emerald-900",
-  failed: "bg-rose-100 text-rose-900",
-  missing: "bg-[#e8e7f3] text-ink-700",
-  stale: "bg-amber-100 text-amber-900",
+  passed: "bg-ok-tint text-ok",
+  failed: "bg-danger-tint text-coral",
+  missing: "bg-surface text-ink-700",
+  stale: "bg-warn-tint text-ink-950",
   not_applicable: "bg-transparent text-ink-500",
 };
 const MODE_STYLE: Record<string, string> = { static: "text-ink-500", mocked: "text-sky-800", live: "text-emerald-800", human: "text-violet-800" };
@@ -46,10 +46,10 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
-      <Link href="/quality" className="text-sm font-semibold text-ink-500 hover:text-volt-600">
+      <Link href="/quality" className="text-sm font-semibold text-ink-500 hover:text-ink-950">
         ← Workflow quality
       </Link>
-      <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-ink-950">{w.workflow.name}</h1>
+      <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink-950">{w.workflow.name}</h1>
       <p className="mt-1 font-mono text-xs text-ink-500">
         {w.workflow.id}@{w.workflow.version} · {w.workflow.category}
       </p>
@@ -73,7 +73,7 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
       )}
 
       {s.nextLevel && (
-        <section className="mt-4 rounded-2xl border border-line bg-surface p-4 text-sm">
+        <section className="mt-4 rounded-[16px] bg-surface p-4 text-sm">
           <h2 className="font-semibold text-ink-950">
             Needed for level {s.nextLevel.level} ({LEVEL_LABELS[s.nextLevel.level]})
           </h2>
@@ -89,12 +89,12 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
         <section>
-          <h2 className="font-display text-lg font-bold text-ink-950">Criteria and evidence</h2>
+          <h2 className="font-display text-lg font-semibold text-ink-950">Criteria and evidence</h2>
           {(Object.keys(DIMENSIONS) as Array<keyof typeof DIMENSIONS>).map((d) => {
             const dim = s.dimensions.find((x) => x.id === d)!;
             const crit = s.criteria.filter((c) => c.dimension === d);
             return (
-              <div key={d} className="mt-3 rounded-2xl border border-line bg-surface">
+              <div key={d} className="mt-3 rounded-[16px] bg-surface">
                 <div className="flex items-center gap-2 border-b border-line px-4 py-2 text-sm">
                   <span className="flex-1 font-semibold text-ink-950">{dim.label}</span>
                   <span className="text-xs text-ink-500">weight {dim.weight}</span>
@@ -107,7 +107,7 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
                         <span className={`rounded-full px-2 py-0.5 font-semibold ${STATUS_STYLE[c.status]}`}>{c.status.replace("_", " ")}</span>
                         <span className="font-semibold text-ink-950">{c.title}</span>
                         <span className="text-ink-500">L{c.level}</span>
-                        {c.blocker && <span className="text-rose-700">release blocker</span>}
+                        {c.blocker && <span className="text-coral">release blocker</span>}
                       </div>
                       {c.evidence && (
                         <p className="mt-1 text-ink-700">
@@ -117,7 +117,7 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
                           </span>
                         </p>
                       )}
-                      {c.staleReason && <p className="mt-1 text-amber-800">{c.staleReason}</p>}
+                      {c.staleReason && <p className="mt-1 text-ink-950">{c.staleReason}</p>}
                       {!c.evidence && c.status !== "not_applicable" && <p className="mt-1 text-ink-500">No evidence yet. {c.how}</p>}
                     </li>
                   ))}
@@ -128,7 +128,7 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
         </section>
 
         <aside className="space-y-4">
-          <section className="rounded-2xl border border-line bg-surface p-4 text-xs">
+          <section className="rounded-[16px] bg-surface p-4 text-xs">
             <h2 className="text-sm font-semibold text-ink-950">Execution</h2>
             <dl className="mt-2 space-y-1.5">
               {facts.map(([k, v]) => (
@@ -139,7 +139,7 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
               ))}
             </dl>
           </section>
-          <section className="rounded-2xl border border-line bg-surface p-4 text-xs">
+          <section className="rounded-[16px] bg-surface p-4 text-xs">
             <h2 className="text-sm font-semibold text-ink-950">Real runs</h2>
             {m ? (
               <dl className="mt-2 space-y-1">
@@ -155,7 +155,7 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
               <p className="mt-1 text-ink-500">No real package runs recorded.</p>
             )}
           </section>
-          <section className="rounded-2xl border border-line bg-surface p-4 text-xs">
+          <section className="rounded-[16px] bg-surface p-4 text-xs">
             <h2 className="text-sm font-semibold text-ink-950">Live outputs for human review</h2>
             {outputs.length === 0 ? (
               <p className="mt-1 text-ink-500">
@@ -168,7 +168,7 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
                     {o.scenario} · {o.status} · {o.createdAt.replace("T", " ").slice(0, 16)}
                     {JSON.stringify(o.fingerprint) !== JSON.stringify(w.fingerprint) ? " · older version" : ""}
                   </summary>
-                  <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-canvas p-2 text-[11px]">{o.markdown ?? JSON.stringify(o.output, null, 2)}</pre>
+                  <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-raised p-2 text-[11px]">{o.markdown ?? JSON.stringify(o.output, null, 2)}</pre>
                   {w.golden && <ReviewForm outputId={o.id} rubric={w.golden.rubric} />}
                 </details>
               ))
@@ -178,7 +178,7 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
       </div>
 
       <section className="mt-8">
-        <h2 className="font-display text-lg font-bold text-ink-950">Evidence history</h2>
+        <h2 className="font-display text-lg font-semibold text-ink-950">Evidence history</h2>
         <p className="text-xs text-ink-500">Newest first. Records are append-only.</p>
         <ul className="mt-2 space-y-1 font-mono text-[11px] text-ink-700">
           {history.length === 0 && <li>No recorded evidence. Run npm run quality:verify.</li>}
@@ -195,9 +195,9 @@ export default async function QualityDetail({ params }: { params: Promise<{ id: 
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-3">
+    <div className="rounded-[16px] bg-surface p-3">
       <div className="text-[11px] font-semibold text-ink-500">{label}</div>
-      <div className="mt-1 font-display text-lg font-bold text-ink-950">{value}</div>
+      <div className="mt-1 font-display text-lg font-semibold text-ink-950">{value}</div>
       {note && <div className="text-[10px] text-ink-500">{note}</div>}
     </div>
   );

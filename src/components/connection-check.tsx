@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Loader2, PlugZap, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { btn } from "@/components/ui/kit";
 
 type Result = { ok: true; model: string; displayName: string } | { ok: false; code: string; message: string };
 
@@ -25,18 +26,18 @@ export function ConnectionCheck() {
       <button
         onClick={run}
         disabled={state === "checking"}
-        className="inline-flex items-center justify-center gap-2 rounded-full bg-ink-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink-800 disabled:opacity-60"
+        className={btn.primary}
       >
-        {state === "checking" ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4 text-lime-glow" />}
+        {state === "checking" && <Loader2 aria-hidden className="size-4 animate-spin" />}
         {state === "checking" ? "Checking…" : "Check connection"}
       </button>
       {result && state === "done" && (
-        <div className={`flex items-center gap-2 text-sm ${result.ok ? "text-[#2f6b00]" : "text-[#a11]"}`}>
+        <div role="status" className={`flex items-center gap-2 text-sm ${result.ok ? "text-ok" : "text-coral"}`}>
           {result.ok ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
           {result.ok ? `Connected. Your key can use ${result.displayName} (${result.model}).` : result.message}
         </div>
       )}
-      {state === "idle" && <span className="text-xs text-ink-500">No tokens are used.</span>}
+      {state === "idle" && <span className="text-[13px] text-ink-700">Uses the free models endpoint. No tokens are spent.</span>}
     </div>
   );
 }

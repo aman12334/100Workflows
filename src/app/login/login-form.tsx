@@ -21,7 +21,7 @@ export function LoginForm() {
     >
       <input type="password" autoComplete="current-password" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Access token" className="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm" />
       {error && <p className="text-sm text-coral">{error}</p>}
-      <button disabled={busy || !token} className="rounded-full bg-ink-950 px-5 py-2 text-sm font-semibold text-white disabled:opacity-60">
+      <button disabled={busy || !token} className="rounded-full bg-action px-5 py-2 text-sm font-semibold text-white disabled:opacity-60">
         {busy ? "Signing in…" : "Sign in"}
       </button>
     </form>

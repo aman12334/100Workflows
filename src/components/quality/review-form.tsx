@@ -46,7 +46,7 @@ export function ReviewForm({ outputId, rubric }: { outputId: string; rubric: Arr
         </select>
       </div>
       <textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What was wrong or right" rows={2} className="w-full rounded-lg border border-line px-2 py-1" />
-      <button onClick={submit} disabled={!complete || state.busy} className="rounded-full bg-ink-950 px-3 py-1 font-semibold text-white disabled:opacity-50">
+      <button onClick={submit} disabled={!complete || state.busy} className="rounded-full bg-action px-3 py-1 font-semibold text-white disabled:opacity-50">
         {state.busy ? "Saving…" : "Record review"}
       </button>
       {state.message && <p className="text-ink-700">{state.message}</p>}

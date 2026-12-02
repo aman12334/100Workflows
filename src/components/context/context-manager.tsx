@@ -66,12 +66,12 @@ export function ContextManager({ initialItems, initialFiles, maxBytes }: { initi
 
   return (
     <div className="mt-8 space-y-8">
-      {error && <p className="rounded-xl bg-[#ffe9e9] px-4 py-2 text-sm text-coral">{error}</p>}
+      {error && <p className="rounded-xl bg-danger-tint px-4 py-2 text-sm text-coral">{error}</p>}
 
-      <section className="rounded-3xl border border-line bg-surface p-6">
+      <section className="rounded-[16px] bg-surface p-6">
         <div className="flex items-center gap-2">
-          <h2 className="flex-1 font-display text-lg font-bold text-ink-950">Saved context</h2>
-          <button onClick={() => setEditing({ title: "", body: "" })} className="inline-flex items-center gap-1.5 rounded-full bg-ink-950 px-3.5 py-1.5 text-sm font-semibold text-white">
+          <h2 className="flex-1 font-display text-lg font-semibold text-ink-950">Saved context</h2>
+          <button onClick={() => setEditing({ title: "", body: "" })} className="inline-flex items-center gap-1.5 rounded-full bg-action px-3.5 py-1.5 text-sm font-semibold text-white">
             <Plus className="size-4" /> Add
           </button>
         </div>
@@ -81,7 +81,7 @@ export function ContextManager({ initialItems, initialFiles, maxBytes }: { initi
             <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} placeholder="Title, e.g. Company profile" maxLength={120} className="w-full rounded-xl border border-line px-3 py-2 text-sm" />
             <textarea value={editing.body} onChange={(e) => setEditing({ ...editing, body: e.target.value })} rows={6} maxLength={20000} placeholder="What workflows should know" className="w-full rounded-xl border border-line px-3 py-2 text-sm" />
             <div className="flex gap-2">
-              <button onClick={saveItem} disabled={busy || !editing.title.trim() || !editing.body.trim()} className="rounded-full bg-volt-500 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-60">
+              <button onClick={saveItem} disabled={busy || !editing.title.trim() || !editing.body.trim()} className="rounded-full bg-action px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-60">
                 {busy ? "Saving…" : "Save"}
               </button>
               <button onClick={() => setEditing(null)} className="rounded-full px-4 py-1.5 text-sm font-semibold text-ink-700 ring-1 ring-line">
@@ -109,10 +109,10 @@ export function ContextManager({ initialItems, initialFiles, maxBytes }: { initi
         </ul>
       </section>
 
-      <section className="rounded-3xl border border-line bg-surface p-6">
+      <section className="rounded-[16px] bg-surface p-6">
         <div className="flex items-center gap-2">
-          <h2 className="flex-1 font-display text-lg font-bold text-ink-950">Files</h2>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink-950 px-3.5 py-1.5 text-sm font-semibold text-white">
+          <h2 className="flex-1 font-display text-lg font-semibold text-ink-950">Files</h2>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-action px-3.5 py-1.5 text-sm font-semibold text-white">
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />} Upload
             <input type="file" accept={ACCEPT} className="sr-only" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0]).finally(() => (e.target.value = ""))} />
           </label>
@@ -140,7 +140,7 @@ export function ContextManager({ initialItems, initialFiles, maxBytes }: { initi
                   <Trash2 className="size-4" />
                 </button>
               </div>
-              {preview?.id === f.id && <pre className="mt-2 max-h-80 overflow-auto rounded-xl bg-canvas p-3 text-xs whitespace-pre-wrap text-ink-900">{preview.text || "(no text)"}</pre>}
+              {preview?.id === f.id && <pre className="mt-2 max-h-80 overflow-auto rounded-xl bg-raised p-3 text-xs whitespace-pre-wrap text-ink-900">{preview.text || "(no text)"}</pre>}
             </li>
           ))}
         </ul>

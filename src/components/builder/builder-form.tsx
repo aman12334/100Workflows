@@ -10,7 +10,7 @@ type Input = BuilderSpec["inputs"][number];
 type Section = BuilderSpec["sections"][number];
 
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
-const field = "w-full rounded-xl border border-line bg-canvas/60 px-3 py-2 text-sm text-ink-950 outline-none focus:border-volt-400 focus:bg-surface";
+const field = "w-full rounded-xl border border-line bg-raised px-3 py-2 text-sm text-ink-950 outline-none focus:border-volt-400 focus:bg-surface";
 
 export function BuilderForm({ categories }: { categories: Array<[string, string]> }) {
   const [meta, setMeta] = useState({ id: "", name: "", category: categories[0][0], summary: "", whoFor: "", limitations: "", problems: "", tags: "", instructions: "", task: "" });
@@ -137,7 +137,7 @@ export function BuilderForm({ categories }: { categories: Array<[string, string]
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-        <div className="rounded-3xl border border-line bg-surface p-5">
+        <div className="rounded-[16px] bg-surface p-5">
           <p className="flex items-start gap-2 text-xs text-ink-700">
             <ShieldCheck className="size-4 shrink-0 text-volt-600" /> Builder workflows use the model only: no web tools, calculations or app integrations. They are validated exactly like catalog workflows and saved locally in data/custom-workflows.
           </p>
@@ -145,12 +145,12 @@ export function BuilderForm({ categories }: { categories: Array<[string, string]
             <button onClick={check} disabled={busy !== null} className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-ink-900 ring-1 ring-line disabled:opacity-60">
               {busy === "check" ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />} Validate
             </button>
-            <button onClick={save} disabled={busy !== null || !result?.ok} className="inline-flex items-center gap-1.5 rounded-full bg-ink-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            <button onClick={save} disabled={busy !== null || !result?.ok} className="inline-flex items-center gap-1.5 rounded-full bg-action px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
               {busy === "save" ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save
             </button>
           </div>
           {saved && (
-            <p className="mt-3 text-sm text-[#3b5200]">
+            <p className="mt-3 text-sm text-ok">
               Saved.{" "}
               <Link href={`/library/${saved}`} className="font-semibold underline">
                 Open it in the library
@@ -164,9 +164,9 @@ export function BuilderForm({ categories }: { categories: Array<[string, string]
               ))}
             </ul>
           )}
-          {result?.ok && !saved && <p className="mt-3 text-xs text-[#3b5200]">Valid. Review the definition below, then save.</p>}
+          {result?.ok && !saved && <p className="mt-3 text-xs text-ok">Valid. Review the definition below, then save.</p>}
         </div>
-        {result?.definition != null && <pre className="max-h-[32rem] overflow-auto rounded-3xl bg-ink-950 p-4 text-[11px] text-[#e9e8ff]">{JSON.stringify(result.definition, null, 2)}</pre>}
+        {result?.definition != null && <pre className="max-h-[32rem] overflow-auto rounded-[16px] bg-surface p-4 text-[11px] text-ink-950">{JSON.stringify(result.definition, null, 2)}</pre>}
       </aside>
     </div>
   );
@@ -174,9 +174,9 @@ export function BuilderForm({ categories }: { categories: Array<[string, string]
 
 function Card({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="space-y-3 rounded-3xl border border-line bg-surface p-5">
+    <section className="space-y-3 rounded-[16px] bg-surface p-5">
       <div className="flex items-center">
-        <h2 className="flex-1 font-display text-base font-bold text-ink-950">{title}</h2>
+        <h2 className="flex-1 font-display text-base font-semibold text-ink-950">{title}</h2>
         {action}
       </div>
       {children}
