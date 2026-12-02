@@ -30,6 +30,8 @@
 | Quality and readiness | `src/lib/quality/*`, `src/lib/server/quality/*`, `quality/golden/*`, `app/quality`, `app/api/quality/*`, `scripts/quality-*.ts` | Evidence-based readiness: criteria by workflow type, scorecards, levels, release gates, stale-evidence fingerprints, the mocked harness, golden datasets, guarded live verification and human review. See [quality.md](quality.md) |
 | Audit and health | `db/audit.ts`, `app/api/health` | Security events (sign-ins, uploads, deletions, builder saves); a public, secret-free readiness check |
 | Logging | `src/lib/server/log.ts` | JSON lines with recursive secret redaction |
+| UI shell | `src/app/layout.tsx`, `components/shell/app-shell.tsx`, `components/ui/kit.tsx`, `src/lib/server/availability.ts` | The persistent sidebar (drawer on small screens) with categories, execution types, saved workflows and recent runs; shared page, card, button and status building blocks; Ready / Needs setup / Definition only per workflow, from `runnability` plus the model config |
+| Single-workflow runs | `app/library/[id]`, `components/run/run-panel.tsx` | Runs one workflow from its page through the same package API: creates (then reuses) a saved package for it, saves inputs, starts the run and opens the run page |
 | UI | `src/app/*`, `src/components/*` | Chat, library, workflow detail, settings |
 
 ## Key decisions

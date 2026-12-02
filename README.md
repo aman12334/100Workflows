@@ -79,10 +79,17 @@ The app uses whichever key is set. With both set, Anthropic wins, unless you add
 
 ## Running workflows
 
-1. In chat, tick recommended workflows and choose **Create package**.
+The app opens on **Overview**. A sidebar (a drawer on phones) lists every category, the execution types (research, calculations, integrations), your saved workflows and recent runs.
+
+**One workflow:** open it from **All workflows** (or a category), fill in the required inputs on its page and choose **Run workflow**. The first run saves the workflow, with any workflow it requires and your answers, under **Saved workflows**, so the next run starts from the same answers. The page shows the model, tools, integrations, limits and evaluation checks it will use.
+
+**Several workflows (a package):**
+
+1. In **Ask the assistant**, tick recommended workflows and choose **Create package**.
 2. Open **Setup** on the package and answer the questions. Shared business context (company, product, target market) is asked once, and every workflow that declares it reuses the answer.
 3. Choose **Run package**. Before anything starts, the app checks each workflow: it is ready, needs input, will be skipped (definition only, or a tool is off), or is blocked (a workflow it requires can't run). Execution follows dependency order, one workflow at a time.
-4. The **Run details** page refreshes every 2 seconds. It shows the step that is actually running, then each workflow's output, its quality checks per attempt, retries, the full step trace with each step's duration and token usage, and a usage summary for the whole run. You can cancel a run.
+
+Either way, the **run page** refreshes every 2 seconds. It shows the step that is actually running, then each workflow's output, its quality checks per attempt, retries, the full step trace with each step's duration and token usage, and a usage summary for the whole run. You can cancel a run. **Recent runs** lists every run with status, duration, date and estimated cost.
 
 ### Executable workflows
 
@@ -94,15 +101,15 @@ The app uses whichever key is set. With both set, Anthropic wins, unless you add
 | **SOP Writer** (`sop-writer@0.2.0`) | A numbered procedure with an owner and a check for every step, failure modes and assumptions. A reviewer call grades whether anything you didn't say is listed as an assumption. | Nothing extra |
 | **Discovery Call Prep** (`discovery-call-prep@0.2.0`) | Facts, hypotheses, questions mapped to each hypothesis, and qualification criteria. A "fact" must quote your notes word for word, so guesses can't pass as facts. Uses an accepted ICP when it ran first. | Nothing extra |
 
-The last three are schema-v2 definitions that run on the generic executor: their prompts, output schema and checks are data in the JSON file, with no workflow-specific code. All of them run on either provider except Market Research, which needs Anthropic's web search.
+The last three are schema-v2 definitions that run on the generic executor: their prompts, output schema and checks are data in the JSON file, with no workflow-specific code. All of them run on either provider. With OpenAI, Market Research (0.3.0) reads its top search results on this computer and quotes passages from those pages, because OpenAI's search returns links only.
 
 **45 more model-only workflows** (Phase 1) run the same way, from PRDs, launch plans and battlecards to postmortems, OKRs and vendor scorecards. [docs/catalog.md](docs/catalog.md#workflow-details) lists each one with who it is for, its inputs, output, checks and limitations. They work only from what you type in and from the model's general knowledge: none of them searches the web, reads files or contacts another system, and outputs label what you supplied apart from what the model assumed.
 
-**20 research workflows** (Phase 2) retrieve evidence before writing: company research, news digests, due diligence, regulation research, vendor shortlists, fact-checking, review mining, SEO page audits, privacy-policy reviews, API feasibility reviews and more. Fourteen search the web (Anthropic only) and read the top results; six read only the pages you link and work with either provider. Every claim cites a retrieved source, quotes are checked word for word against the page text, and the result lists every source with how it was retrieved, plus pages that could not be accessed. They need research tools turned on:
+**20 research workflows** (Phase 2) retrieve evidence before writing: company research, news digests, due diligence, regulation research, vendor shortlists, fact-checking, review mining, SEO page audits, privacy-policy reviews, API feasibility reviews and more. Fourteen search the web and read the top results; six read only the pages you link. All twenty work with either provider: with OpenAI, search returns links and the claims are checked against the pages read on this computer. Every claim cites a retrieved source, quotes are checked word for word against the page text, and the result lists every source with how it was retrieved, plus pages that could not be accessed. They need research tools turned on:
 
 ```bash
 # .env.local
-WORKFLOWS_WEB_SEARCH=on   # web search through Anthropic (billed per search by Anthropic)
+WORKFLOWS_WEB_SEARCH=on   # web search through your model provider, Anthropic or OpenAI (billed per search by the provider)
 WORKFLOWS_WEB_FETCH=on    # read public web pages from this computer (GET only, public addresses only)
 ```
 
@@ -136,7 +143,7 @@ See [docs/api.md](docs/api.md), [docs/security.md](docs/security.md) and [docs/d
 
 **Today no workflow is verified or production-ready**: none has run against a real model yet.
 
-**Web search is opt-in.** Market Research uses Anthropic's server-side web search tool with the same API key, so you don't need another account. Anthropic bills searches separately from tokens, so the tool is off until you add `WORKFLOWS_WEB_SEARCH=on` to `.env.local` and restart. While it is off, Market Research is skipped with that explanation, and it never produces a report without sources. Your Anthropic organization must also allow web search (an admin enables it in the Anthropic Console). If it doesn't, the run fails and shows Anthropic's own error message.
+**Web search is opt-in.** It uses your model provider's built-in web search tool with the same API key: Anthropic's server-side web search, or OpenAI's `web_search` tool in the Responses API. Providers bill searches separately from tokens, so the tool is off until you add `WORKFLOWS_WEB_SEARCH=on` to `.env.local` and restart. Anthropic returns passages quoted from each page; OpenAI returns links (its citations point at the model's own answer, so they are never used as quotes). That is why, with OpenAI, research workflows also need `WORKFLOWS_WEB_FETCH=on`: they read the top results on this computer, and Market Research (from version 0.3.0) quotes its passages word for word from those pages. Your provider account must allow web search; if it doesn't, the run fails with the provider's own error message.
 
 ### How results are judged
 
@@ -206,8 +213,8 @@ catalog/                shared-inputs.json, tools.json, search-cases.json, gener
 catalog/workflows/      Workflow definitions: <category>/<id>.json
 migrations/             Numbered SQL migrations
 scripts/                setup, check-config, validate-catalog, migrate
-src/app/                Pages (chat, packages, library, settings) and API routes
-src/components/         UI components
+src/app/                Pages (overview, library, workflow, saved workflows, runs, chat, settings) and API routes
+src/components/         UI components; shell/ is the sidebar layout, ui/kit.tsx the shared building blocks
 src/lib/catalog/        Schema, catalog builder, search (shared by server and browser)
 src/lib/packages/       Package logic: dependencies, ordering, input merging and validation, pin status (pure)
 src/lib/runtime/        Workflow runtime: engine, budget, evaluation, rules, pricing, generic and hand-written executors
@@ -239,7 +246,7 @@ docs/                   Architecture, contributor guide, generated catalog index
 
 ## Known limitations
 
-- 93 workflows can execute. The other 7 are definitions. Calculation workflows use simple, documented methods (flat baseline forecasts, a normal-approximation z-test, cycle-service-level safety stock) and cannot read spreadsheets directly: paste figures as text or use the typed inputs. The 45 Phase 1 workflows are model-only. The 20 research workflows read public web pages only: no PDFs, no pages that need JavaScript or a login, no paywalled content, and many review sites block automated reading. Search coverage depends on what Anthropic's web search returns that day. Web search cost is not estimated (no verified price), and page reads run on your computer. All Phase 1 and Phase 2 workflows have been tested with scripted model responses and canned pages, not yet against a live model or the live web.
+- 93 workflows can execute. The other 7 are definitions. Calculation workflows use simple, documented methods (flat baseline forecasts, a normal-approximation z-test, cycle-service-level safety stock) and cannot read spreadsheets directly: paste figures as text or use the typed inputs. The 45 Phase 1 workflows are model-only. The 20 research workflows read public web pages only: no PDFs, no pages that need JavaScript or a login, no paywalled content, and many review sites block automated reading. Search coverage depends on what the provider's web search returns that day. Web search cost is not estimated (no verified price), and page reads run on your computer. All Phase 1 and Phase 2 workflows have been tested with scripted model responses and canned pages, not yet against a live model or the live web.
 - There are no separate categories for customer success, HR or strategy yet: those workflows live under Sales and Operations.
 - Catalog search is keyword-based with light stemming. It is tested by `catalog/search-cases.json` and should hold up to a few hundred workflows. Beyond that, an embedding index may be worth adding.
 - Runs execute inside the dev or production server process. Closing the server interrupts a run, and it can't resume.
